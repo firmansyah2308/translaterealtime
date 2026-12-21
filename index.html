@@ -1,11 +1,16 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Asisten Rapat Real-time - Transkrip & Terjemahan</title>
-    <!-- Tailwind CSS untuk styling modern dan responsif -->
+    <!-- Tailwind CSS dengan dukungan dark mode berbasis class -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
     <!-- Font Inter untuk keterbacaan yang optimal -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons untuk ikon antarmuka yang bersih -->
@@ -24,6 +29,9 @@
         ::-webkit-scrollbar-thumb {
             background: #cbd5e1;
             border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
         }
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
@@ -44,25 +52,38 @@
             z-index: -1;
             animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
+        /* Transisi bar audio visualizer */
+        .visualizer-bar {
+            transition: height 0.08s ease;
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden transition-colors duration-200">
 
     <!-- Header & Navigasi -->
-    <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm z-10">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm z-10">
         <div class="flex items-center gap-3">
             <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
                 <i data-lucide="mic" class="w-5 h-5"></i>
             </div>
             <div>
-                <h1 class="text-lg font-bold text-slate-900 leading-tight">Asisten Rapat Real-time</h1>
-                <p class="text-xs text-slate-500">Transkripsi & Terjemahan Langsung untuk Zoom / Teams</p>
+                <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">Asisten Rapat Real-time</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Transkripsi & Terjemahan Langsung untuk Zoom / Teams</p>
             </div>
         </div>
 
-        <!-- Status & Tombol Aksi Utama -->
+        <!-- Status, Audio Visualizer & Tombol Aksi Utama -->
         <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
-            <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-medium transition-colors">
+            <!-- Audio Visualizer Sederhana -->
+            <div id="audioVisualizer" class="hidden sm:flex items-center gap-0.5 h-6 px-2.5 bg-slate-100 dark:bg-slate-800 rounded-full" title="Indikator Suara Masuk">
+                <div class="visualizer-bar w-1 h-1.5 bg-indigo-500 rounded-full"></div>
+                <div class="visualizer-bar w-1 h-2 bg-indigo-500 rounded-full"></div>
+                <div class="visualizer-bar w-1 h-3 bg-indigo-500 rounded-full"></div>
+                <div class="visualizer-bar w-1 h-2 bg-indigo-500 rounded-full"></div>
+                <div class="visualizer-bar w-1 h-1.5 bg-indigo-500 rounded-full"></div>
+            </div>
+
+            <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium transition-colors">
                 <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                 <span id="statusText">Siap Mendengarkan</span>
             </div>
@@ -74,14 +95,14 @@
         </div>
     </header>
 
-    <!-- Bilah Pengaturan Bahasa -->
-    <section class="bg-white border-b border-slate-200 px-4 py-2.5 sm:px-6 shrink-0">
-        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
+    <!-- Bilah Pengaturan Bahasa & Kontrol UX -->
+    <section class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 sm:px-6 shrink-0">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
                 <!-- Bahasa Sumber (Dari) -->
                 <div class="flex items-center gap-2 flex-1 sm:flex-initial">
-                    <label for="sourceLang" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dari:</label>
-                    <select id="sourceLang" onchange="handleLanguageChange()" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:w-44 p-2 font-medium">
+                    <label for="sourceLang" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Dari:</label>
+                    <select id="sourceLang" onchange="handleLanguageChange()" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:w-44 p-2 font-medium">
                         <option value="id-ID" data-code="id">🇮🇩 Bahasa Indonesia</option>
                         <option value="en-US" data-code="en" selected>🇺🇸 English (US)</option>
                         <option value="en-GB" data-code="en">🇬🇧 English (UK)</option>
@@ -96,14 +117,14 @@
                 </div>
 
                 <!-- Tombol Tukar Bahasa -->
-                <button onclick="swapLanguages()" title="Tukar Bahasa" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                <button onclick="swapLanguages()" title="Tukar Bahasa" class="p-2 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 rounded-lg transition-colors">
                     <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
                 </button>
 
                 <!-- Bahasa Target (Ke) -->
                 <div class="flex items-center gap-2 flex-1 sm:flex-initial">
-                    <label for="targetLang" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ke:</label>
-                    <select id="targetLang" onchange="handleLanguageChange()" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:w-44 p-2 font-medium">
+                    <label for="targetLang" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Ke:</label>
+                    <select id="targetLang" onchange="handleLanguageChange()" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:w-44 p-2 font-medium">
                         <option value="id" selected>🇮🇩 Bahasa Indonesia</option>
                         <option value="en">🇺🇸 English</option>
                         <option value="ja">🇯🇵 日本語 (Jepang)</option>
@@ -117,116 +138,177 @@
                 </div>
             </div>
 
-            <!-- Utilitas Tambahan -->
-            <div class="flex items-center gap-2 w-full md:w-auto justify-end">
-                <button onclick="toggleTipModal()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
-                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
-                    <span>Cara Pakai dgn Zoom/Teams</span>
+            <!-- Kontrol Tampilan & Utilitas -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-between sm:justify-end">
+                <!-- Toggle Mode Tampilan -->
+                <button id="viewModeBtn" onclick="toggleViewMode()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Ganti Mode Tampilan (Split / Berpasangan)">
+                    <i id="viewModeIcon" data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+                    <span id="viewModeText" class="hidden sm:inline">Mode Pasangan</span>
                 </button>
-                <button onclick="downloadTranscript()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors" title="Unduh Catatan (.txt)">
+
+                <!-- Pengatur Ukuran Font -->
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5">
+                    <button onclick="changeFontSize(-1)" class="px-2 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-md transition-colors" title="Perkecil Teks">A-</button>
+                    <button onclick="changeFontSize(1)" class="px-2 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded-md transition-colors" title="Perbesar Teks">A+</button>
+                </div>
+
+                <!-- Toggle Dark Mode -->
+                <button onclick="toggleDarkMode()" class="p-1.5 text-slate-600 dark:text-amber-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Mode Gelap / Terang">
+                    <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Dropdown/Tombol Export & Bantuan -->
+                <button onclick="toggleTipModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition-colors" title="Cara Pakai & Pengaturan">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Tips & Opsi</span>
+                </button>
+
+                <button onclick="downloadTranscript()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Unduh Catatan (.md)">
                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Unduh</span>
                 </button>
-                <button onclick="clearAll()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors" title="Hapus Semua Teks">
+
+                <button onclick="clearAll()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg transition-colors" title="Hapus Semua Teks">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Hapus</span>
                 </button>
             </div>
         </div>
     </section>
 
-    <!-- Area Konten Utama (Atas: Transkrip Asli, Bawah: Terjemahan) -->
-    <main class="flex-1 flex flex-col gap-3 p-3 sm:p-5 overflow-hidden max-w-6xl w-full mx-auto">
+    <!-- Area Konten Utama -->
+    <main class="flex-1 flex flex-col gap-3 p-3 sm:p-5 overflow-hidden max-w-7xl w-full mx-auto">
         
-        <!-- Panel Atas: Teks Asli (Transkripsi) -->
-        <div class="flex-1 flex flex-col bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-0">
-            <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="ear" class="w-4 h-4 text-indigo-600"></i>
-                    <h2 class="text-sm font-semibold text-slate-800">Teks Asli (Mendengarkan)</h2>
-                    <span id="sourceLangLabel" class="text-xs px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700 font-medium">English (US)</span>
+        <!-- 1. MODE SPLIT VIEW (Atas: Transkrip Asli, Bawah: Terjemahan) -->
+        <div id="splitViewContainer" class="flex-1 flex flex-col gap-3 min-h-0">
+            <!-- Panel Atas: Teks Asli (Transkripsi) -->
+            <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden min-h-0">
+                <div class="px-4 py-2 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="ear" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Teks Asli</h2>
+                        <span id="sourceLangLabel" class="text-xs px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium">English (US)</span>
+                    </div>
+                    <button onclick="copyText('transcriptContainer')" class="flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                    </button>
                 </div>
-                <button onclick="copyText('transcriptContainer')" class="flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600 transition-colors">
-                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
-                </button>
+                
+                <div id="transcriptContainer" class="dynamic-text flex-1 p-4 sm:p-5 overflow-y-auto space-y-2.5 text-slate-700 dark:text-slate-200 text-lg leading-relaxed scroll-smooth">
+                    <p id="transcriptPlaceholder" class="text-slate-400 dark:text-slate-500 italic text-sm sm:text-base">
+                        Tekan tombol <strong>Mulai</strong> di pojok kanan atas untuk mulai mendengarkan dan menulis percakapan secara otomatis...
+                    </p>
+                    <div id="finalTranscript" class="space-y-2"></div>
+                    <p id="interimTranscript" class="text-slate-400 dark:text-slate-500 italic"></p>
+                </div>
             </div>
-            
-            <div id="transcriptContainer" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 text-slate-700 text-base sm:text-lg leading-relaxed scroll-smooth">
-                <p id="transcriptPlaceholder" class="text-slate-400 italic text-sm sm:text-base">
-                    Tekan tombol <strong>Mulai</strong> di pojok kanan atas untuk mulai mendengarkan dan menulis percakapan secara otomatis...
-                </p>
-                <div id="finalTranscript" class="space-y-2.5"></div>
-                <p id="interimTranscript" class="text-slate-400 italic"></p>
+
+            <!-- Panel Bawah: Hasil Terjemahan -->
+            <div class="flex-1 flex flex-col bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/50 rounded-2xl shadow-sm overflow-hidden min-h-0">
+                <div class="px-4 py-2 bg-indigo-100/50 dark:bg-indigo-900/30 border-b border-indigo-200/60 dark:border-indigo-900/50 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="languages" class="w-4 h-4 text-indigo-700 dark:text-indigo-400"></i>
+                        <h2 class="text-sm font-semibold text-indigo-950 dark:text-indigo-100">Hasil Terjemahan</h2>
+                        <span id="targetLangLabel" class="text-xs px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium">Bahasa Indonesia</span>
+                        <span id="translatingSpinner" class="hidden text-xs text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                            <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i>
+                        </span>
+                    </div>
+                    <button onclick="copyText('translationContainer')" class="flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                    </button>
+                </div>
+                
+                <div id="translationContainer" class="dynamic-text flex-1 p-4 sm:p-5 overflow-y-auto space-y-2.5 text-indigo-950 dark:text-indigo-100 text-lg font-medium leading-relaxed scroll-smooth">
+                    <p id="translationPlaceholder" class="text-indigo-400/80 dark:text-indigo-400/60 italic text-sm sm:text-base font-normal">
+                        Hasil terjemahan real-time akan muncul di sini...
+                    </p>
+                    <div id="finalTranslation" class="space-y-2"></div>
+                    <p id="interimTranslation" class="text-indigo-400 dark:text-indigo-400/70 italic font-normal"></p>
+                </div>
             </div>
         </div>
 
-        <!-- Panel Bawah: Hasil Terjemahan -->
-        <div class="flex-1 flex flex-col bg-indigo-50/40 border border-indigo-200/80 rounded-2xl shadow-sm overflow-hidden min-h-0">
-            <div class="px-4 py-2.5 bg-indigo-100/50 border-b border-indigo-200/60 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="languages" class="w-4 h-4 text-indigo-700"></i>
-                    <h2 class="text-sm font-semibold text-indigo-950">Hasil Terjemahan</h2>
-                    <span id="targetLangLabel" class="text-xs px-2 py-0.5 rounded-md bg-indigo-600 text-white font-medium">Bahasa Indonesia</span>
-                    <span id="translatingSpinner" class="hidden text-xs text-indigo-600 flex items-center gap-1">
-                        <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Menerjemahkan...
-                    </span>
-                </div>
-                <button onclick="copyText('translationContainer')" class="flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 transition-colors">
-                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
-                </button>
+        <!-- 2. MODE BERPASANGAN (Dual Column per Baris) -->
+        <div id="pairedViewContainer" class="hidden flex-1 flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden min-h-0">
+            <div class="px-4 py-2 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-2"><i data-lucide="ear" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i> Asli</div>
+                <div class="hidden md:flex items-center gap-2"><i data-lucide="languages" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i> Terjemahan</div>
             </div>
-            
-            <div id="translationContainer" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 text-indigo-950 text-base sm:text-lg font-medium leading-relaxed scroll-smooth">
-                <p id="translationPlaceholder" class="text-indigo-400/80 italic text-sm sm:text-base font-normal">
-                    Hasil terjemahan real-time akan muncul di sini...
+            <div id="pairedScrollContainer" class="dynamic-text flex-1 p-4 overflow-y-auto space-y-3 text-lg leading-relaxed scroll-smooth">
+                <p id="pairedPlaceholder" class="text-slate-400 dark:text-slate-500 italic text-sm sm:text-base">
+                    Percakapan berpasangan (Asli & Terjemahan) akan muncul sejajar per waktu di sini...
                 </p>
-                <div id="finalTranslation" class="space-y-2.5"></div>
-                <p id="interimTranslation" class="text-indigo-400 italic font-normal"></p>
+                <div id="pairedItems" class="space-y-3"></div>
+                <div id="pairedInterim" class="hidden grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 italic text-slate-400 dark:text-slate-500">
+                    <div id="pairedInterimSrc"></div>
+                    <div id="pairedInterimTrg" class="text-indigo-400/80"></div>
+                </div>
             </div>
         </div>
 
     </main>
 
-    <!-- Notifikasi Toast (Pengganti alert) -->
-    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 z-50">
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 z-50 border border-slate-700">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
         <span id="toastMessage">Pesan notifikasi</span>
     </div>
 
-    <!-- Modal Tips Penggunaan dengan Zoom / Teams -->
-    <div id="tipModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+    <!-- Modal Tips & Opsi Tambahan -->
+    <div id="tipModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="headphones" class="w-5 h-5 text-indigo-600"></i>
-                    Tips Penggunaan dengan Zoom / Teams
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                    Opsi & Tips Penggunaan
                 </h3>
-                <button onclick="toggleTipModal()" class="text-slate-400 hover:text-slate-600">
+                <button onclick="toggleTipModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="text-sm text-slate-600 space-y-3 leading-relaxed">
-                <p>Agar aplikasi ini bisa mendengarkan suara lawan bicara dari <strong>Zoom</strong> atau <strong>Microsoft Teams</strong>:</p>
-                <ol class="list-decimal list-inside space-y-2">
-                    <li><strong>Gunakan Speaker:</strong> Pastikan suara meeting keluar melalui speaker laptop/HP (bukan headset), sehingga mikrofon dapat menangkap suara tersebut dengan jelas.</li>
-                    <li><strong>Gunakan Virtual Audio Cable (Opsional/Pro):</strong> Di Windows/Mac, Anda dapat menginstal aplikasi gratis seperti <em>VB-Cable</em> atau <em>BlackHole</em> untuk mengarahkan output suara Zoom langsung menjadi input mikrofon browser tanpa suara bising ruangan.</li>
-                    <li><strong>Browser Disarankan:</strong> Gunakan <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> versi terbaru untuk dukungan pengenalan suara terbaik.</li>
+
+            <!-- Pengaturan Hemat API -->
+            <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" id="finalOnlyTranslate" class="mt-1 w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 block">Mode Stabil (Hemat Request)</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Hanya menerjemahkan setelah kalimat selesai diucapkan. Direkomendasikan untuk rapat panjang agar tidak terkena batas kuota terjemahan.</span>
+                    </div>
+                </label>
+            </div>
+
+            <div class="text-sm text-slate-600 dark:text-slate-300 space-y-2.5 leading-relaxed">
+                <p class="font-semibold text-slate-800 dark:text-white">Tips Menangkap Suara Zoom / Teams:</p>
+                <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm">
+                    <li><strong>Gunakan Speaker:</strong> Pastikan suara rapat keluar melalui speaker agar tertangkap mikrofon.</li>
+                    <li><strong>Virtual Audio Cable:</strong> Untuk pengguna headset, gunakan <em>VB-Cable</em> (Windows) atau <em>BlackHole</em> (Mac).</li>
+                    <li><strong>Smart Auto-Scroll:</strong> Layar akan berhenti melompat ke bawah secara otomatis jika Anda sedang menggulir ke atas untuk membaca catatan sebelumnya.</li>
                 </ol>
             </div>
+
             <button onclick="toggleTipModal()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-colors text-sm">
-                Mengerti
+                Simpan & Tutup
             </button>
         </div>
     </div>
 
     <script>
-        // Inisialisasi ikon Lucide
         lucide.createIcons();
 
-        // Variabel State Aplikasi
+        // State Aplikasi
         let recognition = null;
         let isRecording = false;
         let interimTranslateTimeout = null;
+        let isPairedView = false;
+        let currentFontStep = 2; // 0:sm, 1:base, 2:lg, 3:xl, 4:2xl
+        const fontClasses = ['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl'];
+        let transcriptHistory = []; // Menyimpan objek { id, time, src, trg, highlighted }
+
+        // Audio Visualizer State
+        let audioContext = null;
+        let analyser = null;
+        let microphoneStream = null;
+        let visualizerFrameId = null;
 
         // Elemen DOM
         const toggleBtn = document.getElementById('toggleBtn');
@@ -235,7 +317,6 @@
         const statusBadge = document.getElementById('statusBadge');
         const statusDot = document.getElementById('statusDot');
         const statusText = document.getElementById('statusText');
-        
         const sourceLangSelect = document.getElementById('sourceLang');
         const targetLangSelect = document.getElementById('targetLang');
         const sourceLangLabel = document.getElementById('sourceLangLabel');
@@ -252,16 +333,116 @@
         const translationContainer = document.getElementById('translationContainer');
         const translatingSpinner = document.getElementById('translatingSpinner');
 
-        // Cek dukungan Web Speech API di browser
+        const pairedItemsDiv = document.getElementById('pairedItems');
+        const pairedPlaceholder = document.getElementById('pairedPlaceholder');
+        const pairedScrollContainer = document.getElementById('pairedScrollContainer');
+        const pairedInterimDiv = document.getElementById('pairedInterim');
+        const pairedInterimSrc = document.getElementById('pairedInterimSrc');
+        const pairedInterimTrg = document.getElementById('pairedInterimTrg');
+
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
         if (!SpeechRecognition) {
-            showToast('Browser Anda belum mendukung fitur pengenalan suara. Gunakan Google Chrome atau Edge.', true);
+            showToast('Browser Anda belum mendukung Speech Recognition. Gunakan Chrome atau Edge.', true);
             toggleBtn.disabled = true;
             toggleBtn.classList.add('opacity-50', 'cursor-not-allowed');
         }
 
-        // Fungsi memperbarui label bahasa di header panel
+        // --- FITUR UI/UX: DARK MODE, FONT SIZE, VIEW MODE ---
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            const themeIcon = document.getElementById('themeIcon');
+            themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function changeFontSize(delta) {
+            const nextStep = Math.max(0, Math.min(fontClasses.length - 1, currentFontStep + delta));
+            if (nextStep === currentFontStep) return;
+
+            const containers = document.querySelectorAll('.dynamic-text');
+            containers.forEach(el => {
+                el.classList.remove(fontClasses[currentFontStep]);
+                el.classList.add(fontClasses[nextStep]);
+            });
+            currentFontStep = nextStep;
+        }
+
+        function toggleViewMode() {
+            isPairedView = !isPairedView;
+            const splitView = document.getElementById('splitViewContainer');
+            const pairedView = document.getElementById('pairedViewContainer');
+            const viewModeText = document.getElementById('viewModeText');
+            const viewModeIcon = document.getElementById('viewModeIcon');
+
+            if (isPairedView) {
+                splitView.classList.add('hidden');
+                pairedView.classList.remove('hidden');
+                pairedView.classList.add('flex');
+                viewModeText.textContent = 'Mode Split';
+                viewModeIcon.setAttribute('data-lucide', 'rows-2');
+                smartScrollToBottom(pairedScrollContainer, true);
+            } else {
+                pairedView.classList.add('hidden');
+                pairedView.classList.remove('flex');
+                splitView.classList.remove('hidden');
+                viewModeText.textContent = 'Mode Pasangan';
+                viewModeIcon.setAttribute('data-lucide', 'columns-2');
+            }
+            lucide.createIcons();
+        }
+
+        // Smart Auto-Scroll: Hanya scroll ke bawah jika user memang sedang di dekat bagian bawah
+        function smartScrollToBottom(element, force = false) {
+            const isNearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+            if (force || isNearBottom) {
+                element.scrollTop = element.scrollHeight;
+            }
+        }
+
+        // --- AUDIO VISUALIZER ---
+
+        async function startVisualizer() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+                microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(microphoneStream);
+                source.connect(analyser);
+                analyser.fftSize = 32;
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                const bars = document.querySelectorAll('#audioVisualizer .visualizer-bar');
+
+                function draw() {
+                    if (!isRecording) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    bars.forEach((bar, i) => {
+                        const val = dataArray[i] || 0;
+                        const height = Math.max(4, (val / 255) * 20);
+                        bar.style.height = `${height}px`;
+                    });
+                    visualizerFrameId = requestAnimationFrame(draw);
+                }
+                draw();
+            } catch (err) {
+                console.warn('Visualizer tidak aktif:', err);
+            }
+        }
+
+        function stopVisualizer() {
+            if (visualizerFrameId) cancelAnimationFrame(visualizerFrameId);
+            if (microphoneStream) microphoneStream.getTracks().forEach(t => t.stop());
+            if (audioContext) audioContext.close().catch(() => {});
+            const bars = document.querySelectorAll('#audioVisualizer .visualizer-bar');
+            bars.forEach(bar => bar.style.height = '6px');
+        }
+
+        // --- LOGIKA PENGENALAN SUARA & TERJEMAHAN ---
+
         function updateLangLabels() {
             const sourceOption = sourceLangSelect.options[sourceLangSelect.selectedIndex];
             const targetOption = targetLangSelect.options[targetLangSelect.selectedIndex];
@@ -269,11 +450,9 @@
             targetLangLabel.textContent = targetOption.text.replace(/^[^\s]+\s/, '');
         }
 
-        // Dipanggil saat dropdown bahasa diubah
         function handleLanguageChange() {
             updateLangLabels();
             if (isRecording && recognition) {
-                // Restart recognition dengan bahasa baru
                 recognition.stop();
                 setTimeout(() => {
                     if (isRecording) startRecognition();
@@ -281,19 +460,16 @@
             }
         }
 
-        // Fungsi menukar bahasa Dari & Ke
         function swapLanguages() {
             const currentSourceCode = sourceLangSelect.options[sourceLangSelect.selectedIndex].getAttribute('data-code');
             const currentTargetCode = targetLangSelect.value;
 
-            // Cari opsi di sourceLang yang cocok dengan target saat ini
             for (let i = 0; i < sourceLangSelect.options.length; i++) {
                 if (sourceLangSelect.options[i].getAttribute('data-code') === currentTargetCode) {
                     sourceLangSelect.selectedIndex = i;
                     break;
                 }
             }
-            // Set targetLang ke sourceCode sebelumnya
             for (let i = 0; i < targetLangSelect.options.length; i++) {
                 if (targetLangSelect.options[i].value === currentSourceCode) {
                     targetLangSelect.selectedIndex = i;
@@ -304,13 +480,9 @@
             showToast('Bahasa berhasil ditukar');
         }
 
-        // Memulai atau menghentikan rekaman
         function toggleRecording() {
-            if (!isRecording) {
-                startRecognition();
-            } else {
-                stopRecognition();
-            }
+            if (!isRecording) startRecognition();
+            else stopRecognition();
         }
 
         function startRecognition() {
@@ -323,55 +495,59 @@
                 recognition.onstart = () => {
                     isRecording = true;
                     updateUIState(true);
+                    startVisualizer();
                     transcriptPlaceholder.classList.add('hidden');
                     translationPlaceholder.classList.add('hidden');
+                    pairedPlaceholder.classList.add('hidden');
                 };
 
                 recognition.onresult = (event) => {
                     let interimText = '';
-
                     for (let i = event.resultIndex; i < event.results.length; ++i) {
                         const transcript = event.results[i][0].transcript;
                         if (event.results[i].isFinal) {
                             const cleanText = transcript.trim();
-                            if (cleanText) {
-                                appendFinalText(cleanText);
-                            }
+                            if (cleanText) appendFinalText(cleanText);
                         } else {
                             interimText += transcript;
                         }
                     }
 
                     interimTranscriptP.textContent = interimText;
-                    scrollToBottom(transcriptContainer);
+                    smartScrollToBottom(transcriptContainer);
 
-                    // Terjemahkan teks sementara (interim) dengan debounce agar tidak spam API
-                    if (interimText.trim().length > 2) {
+                    // Update interim di mode berpasangan
+                    if (interimText.trim()) {
+                        pairedInterimDiv.classList.remove('hidden');
+                        pairedInterimSrc.textContent = interimText;
+                        smartScrollToBottom(pairedScrollContainer);
+                    } else {
+                        pairedInterimDiv.classList.add('hidden');
+                        pairedInterimSrc.textContent = '';
+                        pairedInterimTrg.textContent = '';
+                    }
+
+                    const finalOnly = document.getElementById('finalOnlyTranslate').checked;
+                    if (!finalOnly && interimText.trim().length > 2) {
                         clearTimeout(interimTranslateTimeout);
                         interimTranslateTimeout = setTimeout(() => {
                             translateText(interimText.trim(), true);
-                        }, 450);
-                    } else {
+                        }, 600);
+                    } else if (!interimText.trim()) {
                         interimTranslationP.textContent = '';
                     }
                 };
 
                 recognition.onerror = (event) => {
-                    console.error('Speech recognition error:', event.error);
                     if (event.error === 'not-allowed') {
-                        showToast('Izin mikrofon ditolak. Harap izinkan akses mikrofon di browser.', true);
+                        showToast('Izin mikrofon ditolak oleh browser.', true);
                         stopRecognition();
                     }
                 };
 
                 recognition.onend = () => {
-                    // Jika masih dalam mode merekam (berhenti otomatis karena hening), mulai lagi
                     if (isRecording) {
-                        try {
-                            recognition.start();
-                        } catch (e) {
-                            console.warn('Restart recognition skipped:', e);
-                        }
+                        try { recognition.start(); } catch (e) {}
                     } else {
                         updateUIState(false);
                     }
@@ -379,53 +555,74 @@
 
                 recognition.start();
             } catch (error) {
-                console.error(error);
                 showToast('Gagal memulai mikrofon.', true);
             }
         }
 
         function stopRecognition() {
             isRecording = false;
-            if (recognition) {
-                recognition.stop();
-            }
+            if (recognition) recognition.stop();
+            stopVisualizer();
             interimTranscriptP.textContent = '';
             interimTranslationP.textContent = '';
+            pairedInterimDiv.classList.add('hidden');
             updateUIState(false);
         }
 
-        // Menambahkan kalimat final ke panel atas dan menerjemahkannya ke panel bawah
         function appendFinalText(text) {
+            const id = Date.now() + Math.random().toString(36).slice(2, 6);
             const timestamp = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-            
+            const record = { id, time: timestamp, src: text, trg: '...', highlighted: false };
+            transcriptHistory.push(record);
+
+            // 1. Tambah ke Split View (Atas)
             const p = document.createElement('p');
-            p.className = 'pb-2 border-b border-slate-100';
+            p.className = 'pb-2 border-b border-slate-100 dark:border-slate-800/80';
             p.innerHTML = `<span class="text-xs font-mono text-slate-400 mr-2">[${timestamp}]</span>${escapeHtml(text)}`;
             finalTranscriptDiv.appendChild(p);
-            scrollToBottom(transcriptContainer);
+            smartScrollToBottom(transcriptContainer);
 
-            // Buat placeholder terjemahan yang akan diisi segera
+            // 2. Tambah ke Split View (Bawah)
             const tp = document.createElement('p');
-            tp.className = 'pb-2 border-b border-indigo-100/70';
+            tp.className = 'pb-2 border-b border-indigo-100/70 dark:border-indigo-900/40';
             tp.innerHTML = `<span class="text-xs font-mono text-indigo-400/80 mr-2">[${timestamp}]</span><span class="text-content italic text-indigo-400">...</span>`;
             finalTranslationDiv.appendChild(tp);
-            scrollToBottom(translationContainer);
+            smartScrollToBottom(translationContainer);
 
-            translateText(text, false, tp.querySelector('.text-content'));
+            // 3. Tambah ke Mode Berpasangan
+            const pairRow = document.createElement('div');
+            pairRow.className = 'grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer';
+            pairRow.onclick = () => toggleHighlight(pairRow, record);
+            pairRow.innerHTML = `
+                <div class="text-slate-700 dark:text-slate-200"><span class="text-xs font-mono text-slate-400 mr-1.5">[${timestamp}]</span>${escapeHtml(text)}</div>
+                <div class="text-indigo-900 dark:text-indigo-200 font-medium md:border-l md:border-slate-200 md:dark:border-slate-700 md:pl-4"><span class="pair-trg italic text-indigo-400">...</span></div>
+            `;
+            pairedItemsDiv.appendChild(pairRow);
+            smartScrollToBottom(pairedScrollContainer);
+
+            translateText(text, false, tp.querySelector('.text-content'), pairRow.querySelector('.pair-trg'), record);
         }
 
-        // Fungsi menerjemahkan teks menggunakan Google Translate endpoint publik (ringan & cepat)
-        async function translateText(text, isInterim, targetElement = null) {
+        function toggleHighlight(rowEl, record) {
+            record.highlighted = !record.highlighted;
+            rowEl.classList.toggle('bg-amber-50', record.highlighted);
+            rowEl.classList.toggle('dark:bg-amber-950/30', record.highlighted);
+            rowEl.classList.toggle('border-amber-300', record.highlighted);
+            rowEl.classList.toggle('dark:border-amber-700', record.highlighted);
+        }
+
+        async function translateText(text, isInterim, splitEl = null, pairEl = null, record = null) {
             const sourceCode = sourceLangSelect.options[sourceLangSelect.selectedIndex].getAttribute('data-code');
             const targetCode = targetLangSelect.value;
 
-            // Jika bahasa sama, tidak perlu memanggil API terjemahan
             if (sourceCode === targetCode) {
                 if (isInterim) {
                     interimTranslationP.textContent = text;
-                } else if (targetElement) {
-                    targetElement.textContent = text;
-                    targetElement.classList.remove('italic', 'text-indigo-400');
+                    pairedInterimTrg.textContent = text;
+                } else {
+                    if (record) record.trg = text;
+                    if (splitEl) { splitEl.textContent = text; splitEl.classList.remove('italic', 'text-indigo-400'); }
+                    if (pairEl) { pairEl.textContent = text; pairEl.classList.remove('italic', 'text-indigo-400'); }
                 }
                 return;
             }
@@ -436,141 +633,133 @@
                 const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceCode}&tl=${targetCode}&dt=t&q=${encodeURIComponent(text)}`;
                 const response = await fetch(url);
                 const data = await response.json();
-                
-                // Menggabungkan potongan kalimat hasil terjemahan
-                let translatedText = '';
-                if (data && data[0]) {
-                    translatedText = data[0].map(item => item[0]).join('');
-                }
+                const translatedText = data?.[0] ? data[0].map(item => item[0]).join('') : text;
 
                 if (isInterim) {
                     interimTranslationP.textContent = translatedText;
-                    scrollToBottom(translationContainer);
-                } else if (targetElement) {
-                    targetElement.textContent = translatedText || text;
-                    targetElement.classList.remove('italic', 'text-indigo-400');
-                    scrollToBottom(translationContainer);
+                    pairedInterimTrg.textContent = translatedText;
+                    smartScrollToBottom(translationContainer);
+                } else {
+                    if (record) record.trg = translatedText;
+                    if (splitEl) {
+                        splitEl.textContent = translatedText;
+                        splitEl.classList.remove('italic', 'text-indigo-400');
+                        smartScrollToBottom(translationContainer);
+                    }
+                    if (pairEl) {
+                        pairEl.textContent = translatedText;
+                        pairEl.classList.remove('italic', 'text-indigo-400');
+                        smartScrollToBottom(pairedScrollContainer);
+                    }
                 }
             } catch (error) {
-                console.error('Translation error:', error);
-                if (!isInterim && targetElement) {
-                    targetElement.textContent = '(Gagal menerjemahkan)';
-                    targetElement.classList.add('text-red-500');
+                if (!isInterim) {
+                    if (splitEl) { splitEl.textContent = '(Gagal menerjemahkan)'; splitEl.classList.add('text-red-500'); }
+                    if (pairEl) { pairEl.textContent = '(Gagal menerjemahkan)'; pairEl.classList.add('text-red-500'); }
                 }
             } finally {
                 if (!isInterim) translatingSpinner.classList.add('hidden');
             }
         }
 
-        // Memperbarui tampilan tombol & status
         function updateUIState(recording) {
             if (recording) {
-                toggleBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
-                toggleBtn.classList.add('bg-red-600', 'hover:bg-red-700', 'recording-pulse');
+                toggleBtn.className = 'relative flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm active:scale-95 recording-pulse';
                 toggleText.textContent = 'Berhenti';
                 toggleIcon.setAttribute('data-lucide', 'square');
 
-                statusBadge.classList.remove('bg-slate-100', 'text-slate-600');
-                statusBadge.classList.add('bg-red-50', 'text-red-600');
-                statusDot.classList.remove('bg-slate-400');
-                statusDot.classList.add('bg-red-500', 'animate-pulse');
-                statusText.textContent = 'Sedang Mendengarkan...';
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 text-xs font-medium transition-colors';
+                statusDot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+                statusText.textContent = 'Mendengarkan...';
             } else {
-                toggleBtn.classList.remove('bg-red-600', 'hover:bg-red-700', 'recording-pulse');
-                toggleBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                toggleBtn.className = 'relative flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm active:scale-95';
                 toggleText.textContent = 'Mulai';
                 toggleIcon.setAttribute('data-lucide', 'play');
 
-                statusBadge.classList.remove('bg-red-50', 'text-red-600');
-                statusBadge.classList.add('bg-slate-100', 'text-slate-600');
-                statusDot.classList.remove('bg-red-500', 'animate-pulse');
-                statusDot.classList.add('bg-slate-400');
+                statusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-medium transition-colors';
+                statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
                 statusText.textContent = 'Siap Mendengarkan';
             }
             lucide.createIcons();
         }
 
-        // Otomatis scroll ke bawah
-        function scrollToBottom(element) {
-            element.scrollTop = element.scrollHeight;
-        }
-
-        // Menyalin teks ke clipboard menggunakan execCommand agar aman di iFrame
         function copyText(containerId) {
             const container = document.getElementById(containerId);
             const textToCopy = container.innerText.trim();
-            
             if (!textToCopy || textToCopy.includes('Tekan tombol Mulai')) {
                 showToast('Belum ada teks untuk disalin', true);
                 return;
             }
-
             const textarea = document.createElement('textarea');
             textarea.value = textToCopy;
             document.body.appendChild(textarea);
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast('Teks berhasil disalin ke clipboard!');
+                showToast('Teks berhasil disalin!');
             } catch (err) {
                 showToast('Gagal menyalin teks', true);
             }
             document.body.removeChild(textarea);
         }
 
-        // Menghapus semua riwayat
         function clearAll() {
+            transcriptHistory = [];
             finalTranscriptDiv.innerHTML = '';
             interimTranscriptP.textContent = '';
             finalTranslationDiv.innerHTML = '';
             interimTranslationP.textContent = '';
+            pairedItemsDiv.innerHTML = '';
+            pairedInterimDiv.classList.add('hidden');
             transcriptPlaceholder.classList.remove('hidden');
             translationPlaceholder.classList.remove('hidden');
+            pairedPlaceholder.classList.remove('hidden');
             showToast('Semua catatan telah dibersihkan');
         }
 
-        // Mengunduh hasil rapat ke file .txt
+        // Export Gabungan Berpasangan (.md)
         function downloadTranscript() {
-            const original = finalTranscriptDiv.innerText.trim();
-            const translated = finalTranslationDiv.innerText.trim();
-
-            if (!original) {
+            if (transcriptHistory.length === 0) {
                 showToast('Belum ada catatan untuk diunduh', true);
                 return;
             }
 
-            const content = `=== CATATAN TRANSKRIPSI & TERJEMAHAN RAPAT ===\n` +
-                            `Tanggal: ${new Date().toLocaleString('id-ID')}\n\n` +
-                            `--- TEKS ASLI (${sourceLangLabel.textContent}) ---\n${original}\n\n` +
-                            `--- TERJEMAHAN (${targetLangLabel.textContent}) ---\n${translated}\n`;
+            let mdContent = `# Catatan Rapat Real-time\n`;
+            mdContent += `**Tanggal:** ${new Date().toLocaleString('id-ID')}\n`;
+            mdContent += `**Bahasa:** ${sourceLangLabel.textContent} → ${targetLangLabel.textContent}\n\n`;
+            mdContent += `| Waktu | Teks Asli | Terjemahan | Catatan |\n`;
+            mdContent += `| :--- | :--- | :--- | :--- |\n`;
 
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            transcriptHistory.forEach(item => {
+                const mark = item.highlighted ? '⭐ Penting' : '';
+                const safeSrc = item.src.replace(/\|/g, '\\|');
+                const safeTrg = item.trg.replace(/\|/g, '\\|');
+                mdContent += `| ${item.time} | ${safeSrc} | ${safeTrg} | ${mark} |\n`;
+            });
+
+            const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Catatan_Rapat_${new Date().toISOString().slice(0,10)}.txt`;
+            a.download = `Catatan_Rapat_${new Date().toISOString().slice(0,10)}.md`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('File catatan berhasil diunduh!');
+            showToast('File Markdown (.md) berhasil diunduh!');
         }
 
-        // Menampilkan modal tips
         function toggleTipModal() {
             const modal = document.getElementById('tipModal');
             modal.classList.toggle('hidden');
             modal.classList.toggle('flex');
         }
 
-        // Menampilkan notifikasi toast
         let toastTimeout;
         function showToast(message, isError = false) {
             const toast = document.getElementById('toast');
             const toastMessage = document.getElementById('toastMessage');
             toastMessage.textContent = message;
-            
-            toast.classList.remove('bg-slate-900', 'bg-red-600');
+            toast.classList.remove('bg-slate-900', 'dark:bg-slate-800', 'bg-red-600');
             toast.classList.add(isError ? 'bg-red-600' : 'bg-slate-900');
-
             toast.classList.remove('translate-y-20', 'opacity-0');
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
@@ -578,14 +767,12 @@
             }, 3000);
         }
 
-        // Mencegah XSS
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
         }
 
-        // Inisialisasi label awal
         updateLangLabels();
     </script>
 </body>
