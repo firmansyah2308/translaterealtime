@@ -163,7 +163,7 @@
                     <span class="hidden sm:inline">Tips & Opsi</span>
                 </button>
 
-                <button onclick="downloadTranscript()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Unduh Catatan (.md)">
+                <button onclick="downloadTranscript()" class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors" title="Unduh Catatan (.xls)">
                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 </button>
 
@@ -293,16 +293,51 @@
     </div>
 
     <script>
+        // Inisialisasi ikon Lucide
         lucide.createIcons();
 
+        // Referensi Elemen DOM
+        const toggleBtn = document.getElementById('toggleBtn');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const toggleText = document.getElementById('toggleText');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+
+        const sourceLangSelect = document.getElementById('sourceLang');
+        const targetLangSelect = document.getElementById('targetLang');
+        const sourceLangLabel = document.getElementById('sourceLangLabel');
+        const targetLangLabel = document.getElementById('targetLangLabel');
+
+        const transcriptContainer = document.getElementById('transcriptContainer');
+        const transcriptPlaceholder = document.getElementById('transcriptPlaceholder');
+        const finalTranscriptDiv = document.getElementById('finalTranscript');
+        const interimTranscriptP = document.getElementById('interimTranscript');
+
+        const translationContainer = document.getElementById('translationContainer');
+        const translationPlaceholder = document.getElementById('translationPlaceholder');
+        const finalTranslationDiv = document.getElementById('finalTranslation');
+        const interimTranslationP = document.getElementById('interimTranslation');
+        const translatingSpinner = document.getElementById('translatingSpinner');
+
+        const pairedScrollContainer = document.getElementById('pairedScrollContainer');
+        const pairedPlaceholder = document.getElementById('pairedPlaceholder');
+        const pairedItemsDiv = document.getElementById('pairedItems');
+        const pairedInterimDiv = document.getElementById('pairedInterim');
+        const pairedInterimSrc = document.getElementById('pairedInterimSrc');
+        const pairedInterimTrg = document.getElementById('pairedInterimTrg');
+
         // State Aplikasi
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         let isRecording = false;
         let interimTranslateTimeout = null;
+        let transcriptHistory = [];
         let isPairedView = false;
-        let currentFontStep = 2; // 0:sm, 1:base, 2:lg, 3:xl, 4:2xl
+
+        // Font Size State
         const fontClasses = ['text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl'];
-        let transcriptHistory = []; // Menyimpan objek { id, time, src, trg, highlighted }
+        let currentFontStep = 2; // default text-lg
 
         // Audio Visualizer State
         let audioContext = null;
@@ -310,40 +345,9 @@
         let microphoneStream = null;
         let visualizerFrameId = null;
 
-        // Elemen DOM
-        const toggleBtn = document.getElementById('toggleBtn');
-        const toggleIcon = document.getElementById('toggleIcon');
-        const toggleText = document.getElementById('toggleText');
-        const statusBadge = document.getElementById('statusBadge');
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
-        const sourceLangSelect = document.getElementById('sourceLang');
-        const targetLangSelect = document.getElementById('targetLang');
-        const sourceLangLabel = document.getElementById('sourceLangLabel');
-        const targetLangLabel = document.getElementById('targetLangLabel');
-
-        const finalTranscriptDiv = document.getElementById('finalTranscript');
-        const interimTranscriptP = document.getElementById('interimTranscript');
-        const transcriptPlaceholder = document.getElementById('transcriptPlaceholder');
-        const transcriptContainer = document.getElementById('transcriptContainer');
-
-        const finalTranslationDiv = document.getElementById('finalTranslation');
-        const interimTranslationP = document.getElementById('interimTranslation');
-        const translationPlaceholder = document.getElementById('translationPlaceholder');
-        const translationContainer = document.getElementById('translationContainer');
-        const translatingSpinner = document.getElementById('translatingSpinner');
-
-        const pairedItemsDiv = document.getElementById('pairedItems');
-        const pairedPlaceholder = document.getElementById('pairedPlaceholder');
-        const pairedScrollContainer = document.getElementById('pairedScrollContainer');
-        const pairedInterimDiv = document.getElementById('pairedInterim');
-        const pairedInterimSrc = document.getElementById('pairedInterimSrc');
-        const pairedInterimTrg = document.getElementById('pairedInterimTrg');
-
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
+        // Cek dukungan browser
         if (!SpeechRecognition) {
-            showToast('Browser Anda belum mendukung Speech Recognition. Gunakan Chrome atau Edge.', true);
+            showToast('Browser Anda belum mendukung Web Speech API. Gunakan Google Chrome atau Edge.', true);
             toggleBtn.disabled = true;
             toggleBtn.classList.add('opacity-50', 'cursor-not-allowed');
         }
@@ -717,34 +721,62 @@
             showToast('Semua catatan telah dibersihkan');
         }
 
-        // Export Gabungan Berpasangan (.md)
+        // Export Gabungan Berpasangan ke format Excel (.xls)
         function downloadTranscript() {
             if (transcriptHistory.length === 0) {
                 showToast('Belum ada catatan untuk diunduh', true);
                 return;
             }
 
-            let mdContent = `# Catatan Rapat Real-time\n`;
-            mdContent += `**Tanggal:** ${new Date().toLocaleString('id-ID')}\n`;
-            mdContent += `**Bahasa:** ${sourceLangLabel.textContent} → ${targetLangLabel.textContent}\n\n`;
-            mdContent += `| Waktu | Teks Asli | Terjemahan | Catatan |\n`;
-            mdContent += `| :--- | :--- | :--- | :--- |\n`;
-
+            let tableRows = '';
             transcriptHistory.forEach(item => {
-                const mark = item.highlighted ? '⭐ Penting' : '';
-                const safeSrc = item.src.replace(/\|/g, '\\|');
-                const safeTrg = item.trg.replace(/\|/g, '\\|');
-                mdContent += `| ${item.time} | ${safeSrc} | ${safeTrg} | ${mark} |\n`;
+                const mark = item.highlighted ? 'Penting' : '';
+                const rowBg = item.highlighted ? 'style="background-color: #fef3c7;"' : '';
+                tableRows += `
+                    <tr ${rowBg}>
+                        <td style="border: 1px solid #cbd5e1; padding: 6px; vertical-align: top;">${escapeHtml(item.time)}</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 6px; vertical-align: top;">${escapeHtml(item.src)}</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 6px; vertical-align: top;">${escapeHtml(item.trg)}</td>
+                        <td style="border: 1px solid #cbd5e1; padding: 6px; vertical-align: top;">${mark}</td>
+                    </tr>
+                `;
             });
 
-            const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
+            const excelContent = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="UTF-8">
+                    <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Catatan Rapat</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+                </head>
+                <body>
+                    <table>
+                        <tr>
+                            <th colspan="4" style="font-size: 16px; font-weight: bold; text-align: left; padding: 8px; background-color: #4f46e5; color: #ffffff;">Catatan Rapat Real-time</th>
+                        </tr>
+                        <tr>
+                            <td colspan="4" style="padding: 4px;"><b>Tanggal:</b> ${new Date().toLocaleString('id-ID')} | <b>Bahasa:</b> ${escapeHtml(sourceLangLabel.textContent)} &rarr; ${escapeHtml(targetLangLabel.textContent)}</td>
+                        </tr>
+                        <tr></tr>
+                        <tr style="background-color: #e2e8f0; font-weight: bold;">
+                            <th style="border: 1px solid #94a3b8; padding: 8px;">Waktu</th>
+                            <th style="border: 1px solid #94a3b8; padding: 8px;">Teks Asli</th>
+                            <th style="border: 1px solid #94a3b8; padding: 8px;">Terjemahan</th>
+                            <th style="border: 1px solid #94a3b8; padding: 8px;">Catatan</th>
+                        </tr>
+                        ${tableRows}
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const blob = new Blob([excelContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Catatan_Rapat_${new Date().toISOString().slice(0,10)}.md`;
+            a.download = `Catatan_Rapat_${new Date().toISOString().slice(0,10)}.xls`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('File Markdown (.md) berhasil diunduh!');
+            showToast('File Excel (.xls) berhasil diunduh!');
         }
 
         function toggleTipModal() {
